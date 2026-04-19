@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.cm as cm
 import seaborn as sns
 from scipy.stats import entropy
 
@@ -30,7 +31,7 @@ def plot_histograma(data, column, figsize=(6, 3), bins=15, kde=True, mvd=True, s
     return
 
 # Función para graficar tortas filtrando por columna (O categoría)
-def graficos_torta_por_categoria(df, col_filtro, col_distribucion, cols=3):
+def graficos_torta_por_categoria(df, col_filtro, col_distribucion, n_first=5, cols=3):
     valores = df[col_filtro].dropna().unique()
     filas = -(-len(valores) // cols)  # Techo de la división
 
@@ -39,7 +40,7 @@ def graficos_torta_por_categoria(df, col_filtro, col_distribucion, cols=3):
 
     for i, valor in enumerate(valores):
         df_filtrado = df[df[col_filtro] == valor]
-        conteo = df_filtrado[col_distribucion].value_counts()
+        conteo = df_filtrado[col_distribucion].value_counts()[:n_first]
 
         axes[i].pie(
             conteo,
@@ -92,29 +93,22 @@ def heatmap_contingencia(df, col1, col2, n=10, figsize=(10, 6)):
     plt.show()
 
 def boxplots_log(df, columnas, cols=3, figsize=(15, 5)):
-    """
-    Muestra boxplots en escala logarítmica para una lista de columnas numéricas
-    usando Seaborn.
-
-    Parámetros:
-    - df:       DataFrame de pandas
-    - columnas: Lista de columnas numéricas a graficar
-    - cols:     Cantidad de gráficos por fila (default: 3)
-    - figsize:  Tamaño del gráfico (default: (15, 5))
-    """
     filas = -(-len(columnas) // cols)
+    colores = cm.coolwarm(np.linspace(0, 1, len(columnas)))
 
     fig, axes = plt.subplots(filas, cols, figsize=(figsize[0], figsize[1] * filas))
     axes = axes.flatten()
 
     for i, col in enumerate(columnas):
-        sns.boxplot(data=df, x=col, ax=axes[i], color='steelblue')
-        axes[i].set_xscale('log')        # Escala logarítmica
-        axes[i].set_title(col, fontsize=12, fontweight='bold')
-        axes[i].set_xlabel('Valor (log)')
-        axes[i].set_ylabel('')
+        # Extraer columna, quitar ceros y resetear índice
+        serie = df[col][df[col] != 0].dropna().reset_index(drop=True)
 
-    # Ocultar subplots vacíos
+        sns.boxplot(y=serie, ax=axes[i], color=colores[i])
+        axes[i].set_yscale('log')
+        axes[i].set_title(col, fontsize=12, fontweight='bold')
+        axes[i].set_ylabel('Valor (log)')
+        axes[i].set_xlabel('')
+
     for j in range(i + 1, len(axes)):
         axes[j].set_visible(False)
 
